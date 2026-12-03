@@ -115,7 +115,7 @@ button.st:active{box-shadow:0 1px 0 #f0d9bd}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pink-d)}
 .best{background:#fff3f1;border-radius:14px;padding:10px 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
 .best b{font-weight:normal;font-size:22px;color:var(--pink-d)}
-.res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .res div{background:#fff3f1;border-radius:14px;padding:8px 6px;text-align:center;font-size:12.5px;color:var(--soft)}
 .res b{display:block;font-weight:normal;font-size:24px;color:var(--ink)}
 #newRec{align-self:center;background:#e86a5c;color:#fff;border-radius:999px;padding:5px 18px;font-size:17px;letter-spacing:2px;border:3px solid #fff;box-shadow:0 3px 0 #c9554a;animation:pop .6s ease,glowR 1s ease-in-out .6s infinite alternate}
@@ -190,6 +190,7 @@ button.st:active{box-shadow:0 1px 0 #f0d9bd}
     <div class="res">
       <div>天竺鼠<b id="rPigs">0</b></div>
       <div>養了<b id="rDays">1 天</b></div>
+      <div>撿了便便<b id="rPoop">0 顆</b></div>
       <div>最高分<b id="rBest">0</b></div>
     </div>
     <button class="btn" id="again">再玩一次</button>
@@ -326,7 +327,7 @@ function start(){
   measure();
   S={score:0,lost:0,t:0,clock:8*60,water:100,hay:100,fresh:100,tummy:0,mood:30,
      pigs:[],poops:[],cd:{water:0,hay:0,fresh:0,poop:0},inv:0,angryT:0,plateT:0,
-     req:null,nextReq:rnd(10,15),names:shuffle(NAMES),coats:shuffle([0,1,2,3,4,5,6]),starters:STARTERS.slice(),over:false};
+     req:null,nextReq:rnd(10,15),names:shuffle(NAMES),coats:shuffle([0,1,2,3,4,5,6]),starters:STARTERS.slice(),picked:0,over:false};
   addPig(true);
   $('ov').classList.add('hidden');
 }
@@ -361,7 +362,7 @@ function addPoop(x,y){
     if(!S||S.over)return;
     const i=S.poops.indexOf(o);if(i<0)return;
     S.poops.splice(i,1);el.classList.add('gone');setTimeout(()=>el.remove(),220);
-    S.score+=1;floatPts(o.x,o.y-20,'+1');
+    S.score+=1;S.picked++;floatPts(o.x,o.y-20,'+1');
   });
 }
 const pigById=id=>S.pigs.find(p=>p.id===id);
@@ -537,6 +538,7 @@ function over(){
   if(isNew)setBest(sc);
   $('final').textContent=sc+' 分';
   $('rPigs').textContent=S.pigs.length;
+  $('rPoop').textContent=S.picked+' 顆';
   $('rDays').textContent=(Math.floor(S.clock/1440)+1)+' 天';
   $('rBest').textContent=isNew?sc:prev;
   $('endPigs').innerHTML=S.pigs.map(p=>pigSVG(p.coat,'angry')).join('');
