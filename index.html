@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff4e8">
+<title>天竺鼠王國</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff4e8;--card:#fffdf8;--ink:#5b4636;--soft:#9c8572;--line:#f0dcc4;
+  --green:#5cb98f;--green-d:#3f9670;--pink:#f48fa8;--pink-d:#d46f88;--blue:#6fb7e8;--red:#e86a5c;
+  --font:"Huninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{position:fixed;inset:0}
+svg{display:block}
+button{font-family:var(--font);cursor:pointer;border:none;color:var(--ink);background:none}
+
+/* 固定 390px 寬的設計畫面，整體等比縮放；多出來的高度給籠子 */
+#app{position:fixed;left:50%;top:0;width:390px;height:var(--h,844px);transform-origin:50% 0;transform:translateX(-50%) scale(var(--s,1));
+  display:flex;flex-direction:column;gap:6px;padding:6px;touch-action:none}
+
+/* HUD */
+#hud{display:flex;gap:5px;flex-shrink:0}
+.chip{display:flex;align-items:center;gap:5px;height:36px;background:var(--card);border:2.5px solid var(--line);border-radius:13px;padding:0 9px;font-size:16px;box-shadow:0 3px 0 #f0d9bd;white-space:nowrap}
+.chip.grow{flex:1;justify-content:center}
+.chip .lbl{font-size:12px;color:var(--soft)}
+#hLife{gap:2px;padding:0 7px}
+#hClock{gap:6px;padding:0 6px}
+#clockFace svg,#calPage svg{width:32px;height:32px}
+#calPage.flip svg{animation:flip .45s ease}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+#moodRow{display:flex;align-items:center;gap:7px;height:30px;flex-shrink:0;background:var(--card);border:2.5px solid var(--line);border-radius:13px;padding:0 9px;box-shadow:0 3px 0 #f0d9bd}
+#moodRow .lbl{font-size:12px;color:var(--soft);white-space:nowrap}
+.mbar{flex:1;height:12px;border-radius:999px;background:#f7e4e6;overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f9b7c6,#f48fa8);transition:width .2s}
+
+/* 籠子 */
+#pen{position:relative;flex:1;min-height:300px;overflow:hidden;border-radius:22px;border:7px solid #d9a46d;box-shadow:0 0 0 2.5px #b98352,0 5px 0 #b98352;
+  background:
+    radial-gradient(circle at 20% 30%,rgba(214,176,118,.55) 0 2px,transparent 3px) 0 0/26px 22px,
+    radial-gradient(circle at 70% 70%,rgba(255,255,255,.7) 0 2.5px,transparent 3.5px) 0 0/30px 26px,
+    radial-gradient(circle at 45% 55%,rgba(222,190,138,.6) 0 1.6px,transparent 2.6px) 0 0/18px 20px,
+    #f6e6c4}
+#pen.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+#wall{position:absolute;left:0;right:0;top:0;height:64px;background:
+  repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.75) 18px 21px),#d7efe4;border-bottom:4px solid #bfe0cf}
+#hayBox{position:absolute;left:6px;top:30px;width:126px;height:84px;z-index:2}
+#plate{position:absolute;left:150px;top:72px;width:78px;height:42px;z-index:2}
+#bottle{position:absolute;right:16px;top:2px;width:46px;height:104px;z-index:2}
+#layer{position:absolute;inset:0;z-index:3}
+#pCount{position:absolute;right:8px;bottom:8px;z-index:2000;background:rgba(255,253,248,.92);border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;pointer-events:none}
+#pCount.warn{border-color:var(--red);color:var(--red);animation:blink .6s ease-in-out infinite alternate}
+
+.pig{position:absolute;left:0;top:0;width:70px;height:62px;pointer-events:none;will-change:transform}
+.pig .bd{width:70px;height:51px;transform-origin:50% 100%}
+.pig .bd svg{width:100%;height:100%}
+.pig.walk .bd svg{animation:bob .32s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.pig.newbie .bd{animation:popin .6s ease}
+@keyframes popin{0%{transform:scale(.2)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.pig .tag{text-align:center;font-size:10.5px;line-height:1;margin-top:0;color:#8a6a55;white-space:nowrap}
+.pig .bub{position:absolute;left:50%;top:-34px;width:40px;height:34px;margin-left:-20px;background:#fff;border:2.5px solid #9fd08a;border-radius:14px;display:flex;align-items:center;justify-content:center;animation:bubin .3s ease}
+.pig .bub:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top:7px solid #9fd08a;border-bottom:0}
+.pig .bub.late{border-color:#f3b23e}.pig .bub.late:after{border-top-color:#f3b23e}
+@keyframes bubin{from{transform:scale(.3)}to{transform:scale(1)}}
+.poop{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;cursor:pointer;touch-action:none}
+.poop svg{width:100%;height:100%}
+.poop.gone{animation:gone .2s ease forwards;pointer-events:none}
+@keyframes gone{to{transform:scale(1.6);opacity:0}}
+.pts{position:absolute;z-index:3000;font-size:15px;color:#3f9670;pointer-events:none;animation:up .7s ease forwards;white-space:nowrap}
+@keyframes up{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-30px);opacity:0}}
+
+/* 工作面板 */
+#panel{flex:0 0 156px;display:grid;grid-template-columns:1fr 1.32fr 1fr;gap:6px}
+.st{position:relative;background:var(--card);border:2.5px solid var(--line);border-radius:18px;box-shadow:0 4px 0 #f0d9bd;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 7px 8px;touch-action:none}
+button.st:active,.act:active{transform:translateY(3px)}
+button.st:active{box-shadow:0 1px 0 #f0d9bd}
+.st .ic{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.st .ic svg{height:100%;max-height:62px}
+.st .nm{font-size:16px;letter-spacing:1px}
+.st .sub{font-size:11px;color:var(--soft);display:flex;justify-content:space-between;width:100%}
+.meter{width:100%;height:10px;border-radius:999px;background:#f1e2cf;overflow:hidden;flex-shrink:0}
+.meter i{display:block;height:100%;border-radius:999px}
+.meter.tummy{background:linear-gradient(90deg,#f1e2cf 0 65%,#f8cfc6 65%)}
+.st.warn{border-color:var(--red);animation:blink .6s ease-in-out infinite alternate}
+.st.want{border-color:#7cc36a;box-shadow:0 4px 0 #7cc36a}
+@keyframes blink{from{background:var(--card)}to{background:#ffe1da}}
+.hayRow{display:flex;gap:5px;width:100%;margin-top:2px}
+.act{flex:1;font-size:15px;padding:7px 0;border-radius:12px;background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d);touch-action:none}
+.act.swap{background:#f3a04e;box-shadow:0 3px 0 #d07f2f}
+.act.off{background:#d9cbbb;box-shadow:0 3px 0 #bcae9d}
+
+/* 提示 */
+#toast{position:fixed;left:50%;top:84px;transform:translate(-50%,-8px);z-index:60;background:#fffdf6;border:3px solid var(--line);border-radius:999px;padding:7px 16px;font-size:14.5px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 3px 0 #ecd2b3}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.bad{border-color:var(--red);color:#c9463a;box-shadow:0 3px 0 #e8a69d}
+
+/* 覆蓋畫面 */
+#ov{position:fixed;inset:0;background:rgba(255,244,232,.86);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:40;padding:12px;overflow:auto}
+.card2{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:18px 16px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 0 #ecd2b3;max-height:100%;overflow-y:auto}
+.card2 h1{font-weight:normal;font-size:30px;color:var(--pink-d);letter-spacing:3px;display:flex;align-items:center;justify-content:center;gap:6px}
+.card2 h2{font-weight:normal;text-align:center}
+.intro{font-size:15px;line-height:1.8;text-align:center}
+.card2 ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+.card2 li{font-size:13.5px;line-height:1.6;padding-left:14px;position:relative}
+.card2 li:before{content:"";position:absolute;left:2px;top:9px;width:6px;height:6px;border-radius:50%;background:var(--pink)}
+.hidden{display:none!important}
+.btn{font-size:18px;padding:12px 16px;border-radius:16px;background:var(--pink);color:#fff;box-shadow:0 4px 0 var(--pink-d)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pink-d)}
+.best{background:#fff3f1;border-radius:14px;padding:10px 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.best b{font-weight:normal;font-size:22px;color:var(--pink-d)}
+.res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.res div{background:#fff3f1;border-radius:14px;padding:8px 6px;text-align:center;font-size:12.5px;color:var(--soft)}
+.res b{display:block;font-weight:normal;font-size:24px;color:var(--ink)}
+#newRec{align-self:center;background:#e86a5c;color:#fff;border-radius:999px;padding:5px 18px;font-size:17px;letter-spacing:2px;border:3px solid #fff;box-shadow:0 3px 0 #c9554a;animation:pop .6s ease,glowR 1s ease-in-out .6s infinite alternate}
+@keyframes pop{0%{transform:scale(.3) rotate(-8deg);opacity:0}70%{transform:scale(1.15) rotate(2deg)}100%{transform:scale(1)}}
+@keyframes glowR{from{box-shadow:0 3px 0 #c9554a}to{box-shadow:0 3px 0 #c9554a,0 0 0 8px rgba(232,106,92,.2)}}
+#final{font-size:44px;color:var(--pink-d);text-align:center}
+#endPigs{display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
+#endPigs svg{width:46px;height:34px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="chip"><span class="lbl">分數</span><span id="hScore">0</span></div>
+    <div class="chip" id="hLife"></div>
+    <div class="chip" id="hPigs"></div>
+    <div class="chip grow" id="hClock"><span id="clockFace"></span><span id="calPage"></span></div>
+  </div>
+  <div id="moodRow">
+    <span class="lbl">幸福度</span>
+    <div class="mbar"><i id="mMood" style="width:30%"></i></div>
+    <span class="lbl">滿了會有新朋友</span>
+  </div>
+
+  <div id="pen">
+    <div id="wall"></div>
+    <div id="hayBox"></div>
+    <div id="plate"></div>
+    <div id="bottle"></div>
+    <div id="layer"></div>
+    <div id="pCount">便便 0</div>
+  </div>
+
+  <div id="panel">
+    <button class="st" id="bWater">
+      <div class="ic" id="iWater"></div>
+      <div class="nm">換水</div>
+      <div class="meter"><i id="mWater"></i></div>
+    </button>
+    <div class="st" id="cHay">
+      <div class="sub"><span>草量</span><span id="tHay"></span></div>
+      <div class="meter"><i id="mHay"></i></div>
+      <div class="sub"><span>新鮮度</span><span id="tFresh"></span></div>
+      <div class="meter"><i id="mFresh"></i></div>
+      <div class="hayRow">
+        <button class="act" id="bHay">加草</button>
+        <button class="act swap" id="bSwap">全換</button>
+      </div>
+    </div>
+    <button class="st" id="bVeg">
+      <div class="ic" id="iVeg"></div>
+      <div class="nm">餵菜</div>
+      <div class="meter tummy"><i id="mTummy"></i></div>
+    </button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="ov">
+  <div class="card2" id="startCard">
+    <h1><span id="logo"></span>天竺鼠王國</h1>
+    <p class="intro">照顧好天竺鼠的水、牧草、蔬菜和環境，<br>讓牠們開開心心，打造最幸福的天竺鼠王國！<br>天竺鼠生氣 3 次就會跑掉喔！</p>
+    <div class="best"><span>最高分</span><b id="best1">--</b></div>
+    <button class="btn" id="go">開始照顧</button>
+  </div>
+  <div class="card2 hidden" id="endCard">
+    <h2 style="font-size:24px">天竺鼠生氣跑掉了</h2>
+    <div id="newRec" class="hidden">創新高！</div>
+    <div id="final">0</div>
+    <div id="endPigs"></div>
+    <div class="res">
+      <div>天竺鼠<b id="rPigs">0</b></div>
+      <div>養了<b id="rDays">1 天</b></div>
+      <div>最高分<b id="rBest">0</b></div>
+    </div>
+    <button class="btn" id="again">再玩一次</button>
+  </div>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const NAMES=['麻糬','布丁','可可','芝麻','奶茶','黑糖','豆花','湯圓','雪球','肉鬆','花生','地瓜','米香','拿鐵','饅頭','蛋塔','烏龍','小卷'];
+const MAXPIG=Infinity, FLOOR_TOP=124; /* 天竺鼠數量沒有上限 */
+const INK='#3a2a24';
+
+/* ---------- 天竺鼠毛色（花紋畫在身體裡） ---------- */
+const COATS=[
+  {b:'#fff6e8',ear:'#e2a08a',pat:'<ellipse cx="20" cy="32" rx="24" ry="32" fill="#e3a464"/><ellipse cx="84" cy="20" rx="16" ry="12" fill="#e3a464"/>'},
+  {b:'#fffaf2',ear:'#c98f84',pat:'<ellipse cx="18" cy="36" rx="20" ry="32" fill="#4a3c38"/><ellipse cx="46" cy="18" rx="14" ry="12" fill="#d9944f"/><ellipse cx="84" cy="18" rx="12" ry="11" fill="#d9944f"/>'},
+  {b:'#e6a866',ear:'#d08a6a',pat:'<rect x="40" y="0" width="13" height="72" fill="#fff6e8"/><ellipse cx="90" cy="50" rx="14" ry="12" fill="#fff6e8"/>'},
+  {b:'#6a5650',ear:'#c4968c',pat:'<path d="M64 0 H100 V72 H64 C70 50 70 22 64 0Z" fill="#fffaf2"/><rect x="34" y="0" width="12" height="72" fill="#fffaf2"/>'},
+  {b:'#fffaf2',ear:'#c98f84',pat:'<ellipse cx="30" cy="22" rx="16" ry="12" fill="#a87b60"/><ellipse cx="22" cy="56" rx="14" ry="10" fill="#a87b60"/><ellipse cx="60" cy="56" rx="10" ry="8" fill="#a87b60"/>'},
+  {b:'#d4cbc5',ear:'#b8a09a',pat:'<ellipse cx="82" cy="50" rx="20" ry="14" fill="#fffaf2"/>'},
+  {b:'#f7dcb0',ear:'#e6a88e',pat:'<ellipse cx="88" cy="48" rx="12" ry="10" fill="#fff6e8"/>'},
+  /* 7 媽撒：咖啡色、高頭髮 */
+  {b:'#a8754e',ear:'#d49a86',pat:'<ellipse cx="62" cy="62" rx="30" ry="9" fill="#c39068"/>',hair:'#6e4429'},
+  /* 8 摸丹：白色 */
+  {b:'#fffbf4',ear:'#f2b8b0',pat:''},
+  /* 9 刺次郎：黑色、高頭髮 */
+  {b:'#3b3230',ear:'#9a7a72',pat:'',hair:'#1f1816',dark:true}
+];
+const STARTERS=[{name:'媽撒',coat:7},{name:'摸丹',coat:8},{name:'刺次郎',coat:9}];
+const HAIR='M64 19 C62 12 60 7 61 1 C65 4 68 7 70 11 C71 6 73 2 77 -1 C77 4 78 8 79 12 C82 8 86 5 91 4 C89 10 87 14 84 19Z';
+const BODY='M10 46 C10 22 30 12 54 12 C78 12 94 26 94 44 C94 58 84 64 70 64 L28 64 C16 64 10 58 10 46Z';
+let clipN=0;
+/* mood: normal / happy / sad / angry */
+function pigSVG(coat,mood){
+  const c=COATS[coat],cid='gc'+(++clipN);
+  const INK=c.dark?'#fff3e6':'#3a2a24';
+  let s='<svg viewBox="0 0 100 72" overflow="visible">';
+  s+='<ellipse cx="52" cy="66" rx="40" ry="5" fill="rgba(0,0,0,.13)"/>';
+  s+='<ellipse cx="30" cy="63" rx="7" ry="4" fill="#f2b3ae"/><ellipse cx="72" cy="63" rx="7" ry="4" fill="#f2b3ae"/>';
+  s+='<defs><clipPath id="'+cid+'"><path d="'+BODY+'"/></clipPath></defs>';
+  s+='<path d="'+BODY+'" fill="'+c.b+'"/>';
+  s+='<g clip-path="url(#'+cid+')">'+c.pat+(mood==='angry'?'<rect width="100" height="72" fill="#ff5a4a" opacity=".22"/>':'')+'</g>';
+  s+='<path d="'+BODY+'" fill="none" stroke="#8a6a55" stroke-opacity=".38" stroke-width="2.5"/>';
+  s+='<path d="M58 19 C54 8 68 3 72 13 C71 19 64 21 58 19Z" fill="'+c.ear+'" stroke="#8a6a55" stroke-opacity=".38" stroke-width="2"/>';
+  if(c.hair) s+='<path d="'+HAIR+'" fill="'+c.hair+'" stroke="#8a6a55" stroke-opacity=".35" stroke-width="1.6" stroke-linejoin="round"/>';
+  if(mood==='happy') s+='<path d="M71 36 q5 -6 10 0" stroke="'+INK+'" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+  else s+=(c.dark?'<circle cx="76" cy="34" r="6.2" fill="#fff3e6"/>':'')+'<circle cx="76" cy="34" r="4.8" fill="#2a1e1a"/><circle cx="77.7" cy="32.3" r="1.7" fill="#fff"/>';
+  if(mood==='angry') s+='<path d="M68 25 L82 30" stroke="'+INK+'" stroke-width="3.2" stroke-linecap="round"/><path d="M14 4 l4 6 l7 -2 l-2 7 l6 4 l-7 2 l2 7 l-7 -2 l-4 6" stroke="#e0483a" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>';
+  if(mood==='sad') s+='<path d="M69 28 L81 25" stroke="'+INK+'" stroke-width="2.6" stroke-linecap="round"/><path d="M90 14 q-5 7 0 10 q5 -3 0 -10Z" fill="#8fd0ff"/>';
+  s+='<ellipse cx="92" cy="41" rx="3.2" ry="2.4" fill="#e8848f"/>';
+  if(mood==='angry'||mood==='sad') s+='<path d="M85 51 q4 -3.5 8 0" stroke="'+INK+'" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  else s+='<path d="M84 47 q2.5 3 5 0 q2.5 3 5 0" stroke="'+INK+'" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  if(mood!=='angry') s+='<ellipse cx="80" cy="44" rx="5" ry="3" fill="#f7a0b4" opacity=".8"/>';
+  return s+'</svg>';
+}
+
+/* ---------- 其他圖像 ---------- */
+const ART={
+  heart:'<svg viewBox="0 0 24 24" width="19" height="19"><path d="M12 21 C5 15.5 2 12.5 2 8.5 C2 5.5 4.3 3.5 7 3.5 C9 3.5 10.8 4.6 12 6.4 C13.2 4.6 15 3.5 17 3.5 C19.7 3.5 22 5.5 22 8.5 C22 12.5 19 15.5 12 21 Z" fill="currentColor"/></svg>',
+  pigHead:'<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="13" rx="10" ry="8.5" fill="#e3a464"/><path d="M4 8 C3 3 8 2 9 6Z" fill="#e2a08a"/><path d="M20 8 C21 3 16 2 15 6Z" fill="#e2a08a"/><path d="M12 5 C9 9 9 14 12 21 C15 14 15 9 12 5Z" fill="#fff6e8"/><circle cx="8" cy="12" r="1.6" fill="#3a2a24"/><circle cx="16" cy="12" r="1.6" fill="#3a2a24"/><ellipse cx="12" cy="16" rx="1.6" ry="1.1" fill="#e8848f"/></svg>',
+  carrot:'<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 21 C3 20 6 14 13 8 C15 6.5 17.5 8.5 16 11 C11 17 5 22 4 21Z" fill="#f28c38"/><path d="M8 16 l2 1 M10.5 13 l2 1 M13 10.5 l1.6 1" stroke="#d26a1e" stroke-width="1.2" stroke-linecap="round"/><path d="M15 8 C13 4 15 2 17 5 C18 2 21 2 20 5 C23 5 22 8 18 9Z" fill="#6fae3a"/></svg>',
+  poop:'<svg viewBox="0 0 38 38"><ellipse cx="13" cy="21" rx="6.5" ry="3.8" transform="rotate(-22 13 21)" fill="#6b4a32"/><ellipse cx="24" cy="17" rx="6.5" ry="3.8" transform="rotate(28 24 17)" fill="#5a3c28"/><ellipse cx="22" cy="26" rx="6" ry="3.5" transform="rotate(-8 22 26)" fill="#73503a"/><ellipse cx="11" cy="19.5" rx="2" ry="1" transform="rotate(-22 11 19.5)" fill="#9b7458"/><ellipse cx="25" cy="15.5" rx="2" ry="1" transform="rotate(28 25 15.5)" fill="#9b7458"/></svg>',
+  bottleIcon:'<svg viewBox="0 0 50 110"><rect x="19" y="0" width="12" height="8" rx="3" fill="#c9ced3"/><rect x="8" y="6" width="34" height="72" rx="11" fill="#e6f4fb" stroke="#9cc9e2" stroke-width="3"/><rect x="12" y="30" width="26" height="44" rx="8" fill="#6fb7e8"/><path d="M15 20 v40" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><rect x="14" y="78" width="22" height="9" rx="3" fill="#f48fa8"/><path d="M25 87 v15" stroke="#b8c3cc" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="104" r="3.5" fill="#9aa5ae"/></svg>',
+  crate:'<svg viewBox="0 0 90 70"><ellipse cx="30" cy="26" rx="18" ry="15" fill="#7cc36a"/><ellipse cx="22" cy="22" rx="9" ry="9" fill="#9fd08a"/><ellipse cx="38" cy="20" rx="9" ry="9" fill="#9fd08a"/><path d="M52 34 C54 22 60 10 66 8 C70 8 70 12 68 16 C64 24 60 32 58 36Z" fill="#f28c38"/><path d="M66 9 C64 3 68 1 70 5 C72 1 77 3 74 7 C78 8 77 12 71 11Z" fill="#6fae3a"/><rect x="6" y="32" width="78" height="34" rx="6" fill="#d9a46d"/><rect x="6" y="32" width="78" height="9" rx="4" fill="#e8bb86"/><path d="M14 46 h62 M14 56 h62" stroke="#b98352" stroke-width="3" stroke-linecap="round"/></svg>'
+};
+
+function bottleSVG(){
+  return '<svg viewBox="0 0 50 110" width="46" height="104">'+
+    '<rect x="17" y="0" width="16" height="10" rx="3" fill="#c9ced3"/>'+
+    '<rect x="8" y="8" width="34" height="70" rx="11" fill="#eaf6fc" fill-opacity=".9" stroke="#9cc9e2" stroke-width="3"/>'+
+    '<rect id="wl" x="11.5" y="11" width="27" height="64" rx="8" fill="#6fb7e8"/>'+
+    '<path d="M15 22 v40" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>'+
+    '<rect x="14" y="78" width="22" height="9" rx="3" fill="#f48fa8"/>'+
+    '<path d="M25 87 v14" stroke="#b8c3cc" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="103" r="3.5" fill="#9aa5ae"/></svg>';
+}
+
+/* 牧草架：草量決定草的數量，新鮮度決定顏色 */
+const STRANDS=(function(){
+  let seed=7;const r=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+  const a=[];for(let i=0;i<22;i++){const y=60-i*2.6+r()*3;const x=18+r()*72;const len=16+r()*16;const ang=(r()-.5)*1.1;a.push([x,y,x+Math.cos(ang)*len,y+Math.sin(ang)*len*.6,r()]);}
+  return a;
+})();
+function mix(a,b,t){
+  const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+  const A=p(a),B=p(b);
+  return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');
+}
+function haySVG(amount,fresh){
+  const t=1-clamp(fresh,0,100)/100;
+  const c1=mix('#a8cc5a',fresh<=0?'#9c8456':'#c9a55e',t),c2=mix('#86b545',fresh<=0?'#7e6a46':'#ad8a4a',t);
+  const k=Math.ceil(clamp(amount,0,100)/100*STRANDS.length);
+  let s='<svg viewBox="0 0 126 84" width="126" height="84">';
+  s+='<ellipse cx="63" cy="80" rx="58" ry="4" fill="rgba(0,0,0,.12)"/>';
+  s+='<rect x="8" y="14" width="110" height="56" rx="7" fill="#c99a68"/><rect x="14" y="20" width="98" height="44" rx="4" fill="#8a6440"/>';
+  for(let i=0;i<k;i++){const st=STRANDS[i];s+='<path d="M'+st[0].toFixed(1)+' '+st[1].toFixed(1)+' L'+st[2].toFixed(1)+' '+st[3].toFixed(1)+'" stroke="'+(st[4]>.5?c1:c2)+'" stroke-width="3.2" stroke-linecap="round"/>';}
+  for(let x=20;x<=108;x+=11)s+='<rect x="'+(x-2)+'" y="18" width="4" height="48" rx="2" fill="#e8bb86"/>';
+  s+='<rect x="4" y="64" width="118" height="13" rx="5" fill="#b8814f"/><rect x="4" y="10" width="118" height="8" rx="4" fill="#d9a46d"/>';
+  if(fresh<25&&amount>0)s+='<path d="M104 4 q3 -4 0 -8 M112 6 q3 -4 0 -8" stroke="#9c8a6a" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>';
+  return s+'</svg>';
+}
+function plateSVG(full){
+  let s='<svg viewBox="0 0 78 42" width="78" height="42"><ellipse cx="39" cy="28" rx="37" ry="13" fill="rgba(0,0,0,.1)"/><ellipse cx="39" cy="25" rx="36" ry="13" fill="#fffdf8" stroke="#f4b6c6" stroke-width="3"/><ellipse cx="39" cy="25" rx="24" ry="7.5" fill="#fff3f5"/>';
+  if(full)s+='<ellipse cx="30" cy="20" rx="11" ry="8" fill="#7cc36a"/><ellipse cx="26" cy="17" rx="6" ry="5" fill="#9fd08a"/><path d="M40 25 L58 15 C60 14 62 16 60 18 L44 28Z" fill="#f28c38"/><path d="M58 15 l5 -4 M59 16 l6 -1" stroke="#6fae3a" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="46" cy="19" rx="5" ry="3.5" fill="#e8f6d8" stroke="#9fd08a" stroke-width="1.5"/>';
+  return s+'</svg>';
+}
+
+/* ---------- 最高分（只存在這個瀏覽器） ---------- */
+const BEST_KEY='guinea-pig-kingdom-best';
+let memBest=null;
+function getBest(){try{const v=localStorage.getItem(BEST_KEY);return v===null?null:Number(v);}catch(e){return memBest;}}
+function setBest(v){memBest=v;try{localStorage.setItem(BEST_KEY,String(v));}catch(e){}}
+function showBest(){const b=getBest();$('best1').textContent=b===null?'還沒有紀錄':b;}
+
+/* ---------- 工具 ---------- */
+let tt=null;
+function toast(m,bad,ms){const t=$('toast');t.textContent=m;t.classList.toggle('bad',!!bad);t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms||(bad?2000:1400));}
+function floatPts(x,y,txt){const e=document.createElement('div');e.className='pts';e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';$('layer').appendChild(e);setTimeout(()=>e.remove(),700);}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ---------- 籠子大小 ---------- */
+const pen=$('pen'),layer=$('layer');
+let PW=364,PH=400;
+function measure(){PW=pen.clientWidth;PH=pen.clientHeight;}
+const randFloor=()=>[rnd(42,PW-42),rnd(FLOOR_TOP+8,PH-16)];
+
+/* ---------- 遊戲狀態 ---------- */
+let S=null,uid=0,last=0,sig={};
+function start(){
+  layer.innerHTML='';sig={};
+  measure();
+  S={score:0,lost:0,t:0,clock:8*60,water:100,hay:100,fresh:100,tummy:0,mood:30,
+     pigs:[],poops:[],cd:{water:0,hay:0,fresh:0,poop:0},inv:0,angryT:0,plateT:0,
+     req:null,nextReq:rnd(10,15),names:shuffle(NAMES),coats:shuffle([0,1,2,3,4,5,6]),starters:STARTERS.slice(),over:false};
+  addPig(true);
+  $('ov').classList.add('hidden');
+}
+function addPig(first){
+  const id=++uid;
+  if(!S.coats.length)S.coats=shuffle([0,1,2,3,4,5,6]);
+  const [fx,fy]=randFloor();
+  const st=S.starters.shift();
+  const p={id,name:st?st.name:nextName(),coat:st?st.coat:S.coats.shift(),
+    x:first?PW/2:-40,y:first?(FLOOR_TOP+PH)/2:fy,tx:0,ty:0,dir:1,sp:rnd(34,52),idle:first?1:0,
+    poopT:rnd(2.5,5),happyT:first?0:3,entering:!first,mood:'',el:null};
+  if(!first){p.tx=rnd(50,PW/2);p.ty=p.y;}
+  const el=document.createElement('div');el.className='pig'+(first?'':' newbie');
+  el.innerHTML='<div class="bd"></div><div class="tag">'+p.name+'</div>';
+  layer.appendChild(el);p.el=el;p.bd=el.firstChild;
+  S.pigs.push(p);
+  if(!first)toast(p.name+' 來報到了！');
+}
+/* 名字用完了就重新抽，後面加上 2號、3號… */
+function nextName(){
+  if(!S.names.length){S.gen=(S.gen||1)+1;S.names=shuffle(NAMES).map(n=>n+S.gen+'號');}
+  return S.names.shift();
+}
+const pcap=()=>8+2*S.pigs.length;
+function addPoop(x,y){
+  const o={x:clamp(x,20,PW-20),y:clamp(y,FLOOR_TOP-4,PH-12)};
+  const el=document.createElement('div');el.className='poop';el.innerHTML=ART.poop;
+  el.style.left=o.x+'px';el.style.top=o.y+'px';el.style.zIndex=Math.round(o.y)+6;
+  o.el=el;layer.appendChild(el);S.poops.push(o);
+  el.addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();
+    if(!S||S.over)return;
+    const i=S.poops.indexOf(o);if(i<0)return;
+    S.poops.splice(i,1);el.classList.add('gone');setTimeout(()=>el.remove(),220);
+    S.score+=1;floatPts(o.x,o.y-20,'+1');
+  });
+}
+const pigById=id=>S.pigs.find(p=>p.id===id);
+
+function strike(msg){
+  if(S.over)return;
+  S.lost++;S.inv=2.5;S.angryT=2.4;
+  toast(msg,true);
+  pen.classList.remove('shake');void pen.offsetWidth;pen.classList.add('shake');
+  if(S.lost>=3){S.over=true;setTimeout(over,1500);}
+}
+function check(key,bad,msg,dt){
+  if(!bad){S.cd[key]=0;return;}
+  S.cd[key]-=dt;
+  if(S.cd[key]<=0&&S.inv<=0){strike(msg);S.cd[key]=8;}
+}
+
+function update(dt){
+  const n=S.pigs.length;
+  S.t+=dt;S.clock+=dt*60; /* 1 秒 = 遊戲裡 1 小時 */
+  S.water=Math.max(0,S.water-(1.5+1.0*n)*dt);
+  S.hay=Math.max(0,S.hay-(1.0+0.8*n)*dt);
+  S.fresh=Math.max(0,S.fresh-(2.0+0.12*n)*dt);
+  S.tummy=Math.max(0,S.tummy-3*dt);
+  S.inv-=dt;S.plateT-=dt;
+  S.pigs.forEach(p=>{
+    p.happyT-=dt;
+    if(p.entering)return;
+    p.poopT-=dt;
+    if(p.poopT<=0){p.poopT=rnd(3.5,7);addPoop(p.x-p.dir*28,p.y-6+rnd(-4,4));}
+  });
+  const cap=pcap();
+  check('water',S.water<=0,'水瓶見底了！',dt);
+  check('hay',S.hay<=0,'牧草吃光了！',dt);
+  check('fresh',S.fresh<=0,'牧草不新鮮了，要全部換掉！',dt);
+  check('poop',S.poops.length>cap,'便便太多了，好臭！',dt);
+  if(S.over)return;
+
+  /* 想吃菜 */
+  if(S.req){
+    S.req.t-=dt;
+    if(S.req.t<=0){const p=pigById(S.req.id);S.req=null;S.nextReq=rnd(9,15);S.mood=Math.max(0,S.mood-12);if(p)p.sadT=3;toast((p?p.name:'')+' 沒吃到菜，好失望');}
+  }else{
+    S.nextReq-=dt;
+    const cand=S.pigs.filter(p=>!p.entering);
+    if(S.nextReq<=0&&cand.length){const p=cand[rint(0,cand.length-1)];S.req={id:p.id,t:11,max:11};}
+  }
+
+  /* 幸福度 */
+  const bad=(S.water<25)+(S.hay<25)+(S.fresh<25)+(S.poops.length>cap*.6);
+  if(bad===0)S.mood+=6/(1+.12*(n-1))*dt;else S.mood-=2.2*bad*dt;
+  S.mood=clamp(S.mood,0,100);
+  if(S.mood>=100){
+    if(n<MAXPIG){addPig(false);S.mood=30;}
+    else{S.score+=50;S.mood=60;toast('王國充滿幸福 +50');}
+  }
+  S.score+=n*dt*(0.4+S.mood/100);
+}
+
+/* ---------- 天竺鼠走動 ---------- */
+function pickTarget(p){
+  const r=Math.random();
+  if(r<.25){p.tx=rnd(50,125);p.ty=FLOOR_TOP+rnd(2,22);}
+  else if(r<.42){p.tx=PW-48;p.ty=FLOOR_TOP+rnd(0,14);}
+  else{[p.tx,p.ty]=randFloor();}
+}
+function updatePigs(dt){
+  S.pigs.forEach(p=>{
+    p.sadT=(p.sadT||0)-dt;
+    if(p.idle>0){p.idle-=dt;p.walking=false;if(p.idle<=0)pickTarget(p);return;}
+    const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);
+    if(d<2){p.idle=rnd(.8,3.2);p.walking=false;if(p.entering){p.entering=false;p.el.classList.remove('newbie');}return;}
+    const step=Math.min(d,p.sp*(p.entering?1.4:1)*dt);
+    p.x+=dx/d*step;p.y+=dy/d*step;
+    if(Math.abs(dx)>1)p.dir=dx>0?1:-1;
+    p.walking=true;
+  });
+}
+
+/* ---------- 畫面 ---------- */
+function setOnce(key,el,html){if(sig[key]!==html){sig[key]=html;el.innerHTML=html;}}
+function meter(el,v){el.style.width=clamp(v,0,100)+'%';el.style.background=v>50?'#5cb98f':v>25?'#f3b23e':'#e86a5c';}
+function pad(n){return (n<10?'0':'')+n;}
+/* 時鐘：白天白色錶面，晚上深藍色錶面 */
+function clockSVG(hm){
+  const h=hm/60,night=h>=18||h<6;
+  const face=night?'#3d4a7a':'#fffdf8',hand=night?'#fff3d6':'#5b4636',tick=night?'#8f9ac4':'#e0c9b0';
+  const ha=(h%12)*30,ma=(hm%60)*6;
+  let s='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="'+face+'" stroke="#f48fa8" stroke-width="3"/>';
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;s+='<circle cx="'+(20+Math.sin(a)*13.5).toFixed(1)+'" cy="'+(20-Math.cos(a)*13.5).toFixed(1)+'" r="'+(i%3?1:1.6)+'" fill="'+tick+'"/>';}
+  s+='<path d="M20 20 V11" stroke="'+hand+'" stroke-width="3" stroke-linecap="round" transform="rotate('+ha.toFixed(1)+' 20 20)"/>';
+  s+='<path d="M20 20 V6.5" stroke="'+hand+'" stroke-width="2" stroke-linecap="round" transform="rotate('+ma.toFixed(1)+' 20 20)"/>';
+  return s+'<circle cx="20" cy="20" r="2.2" fill="#f48fa8"/></svg>';
+}
+/* 日曆：顯示第幾天 */
+function calSVG(day){
+  return '<svg viewBox="0 0 40 40"><rect x="3" y="5" width="34" height="33" rx="6" fill="#fffdf8" stroke="#e8d5c0" stroke-width="2"/>'+
+    '<path d="M3 11 a6 6 0 0 1 6 -6 h22 a6 6 0 0 1 6 6 v4 H3z" fill="#f47a8a"/>'+
+    '<rect x="11" y="1.5" width="3.5" height="7" rx="1.75" fill="#b98352"/><rect x="25.5" y="1.5" width="3.5" height="7" rx="1.75" fill="#b98352"/>'+
+    '<text x="20" y="14" font-size="7" fill="#fff" text-anchor="middle" font-family="Huninn,sans-serif">第幾天</text>'+
+    '<text x="20" y="33" font-size="'+(day>99?12:16)+'" fill="#5b4636" text-anchor="middle" font-family="Huninn,sans-serif">'+day+'</text></svg>';
+}
+function render(){
+  const n=S.pigs.length,cap=pcap();
+  $('hScore').textContent=Math.floor(S.score);
+  let h='';for(let k=0;k<3;k++)h+='<span style="color:'+(k<3-S.lost?'#f47a8a':'#e5d8ca')+'">'+ART.heart+'</span>';
+  setOnce('life',$('hLife'),h);
+  setOnce('pigs',$('hPigs'),ART.pigHead+n);
+  const m=S.clock,day=Math.floor(m/1440)+1,hm=m%1440;
+  $('clockFace').innerHTML=clockSVG(hm);
+  if(sig.day!==day){
+    sig.day=day;
+    const cp=$('calPage');cp.innerHTML=calSVG(day);
+    if(day>1){cp.classList.remove('flip');void cp.offsetWidth;cp.classList.add('flip');}
+  }
+  $('mMood').style.width=S.mood+'%';
+
+  /* 水瓶 */
+  const lv=clamp(S.water,0,100)/100,wl=document.getElementById('wl');
+  if(wl){wl.setAttribute('y',(75-64*lv).toFixed(1));wl.setAttribute('height',(64*lv).toFixed(1));}
+  meter($('mWater'),S.water);
+  $('bWater').classList.toggle('warn',S.water<25);
+
+  /* 牧草 */
+  setOnce('hay',$('hayBox'),haySVG(Math.ceil(S.hay/5)*5,Math.ceil(S.fresh/5)*5));
+  meter($('mHay'),S.hay);meter($('mFresh'),S.fresh);
+  $('tHay').textContent=Math.ceil(S.hay)+'%';
+  $('tFresh').textContent=S.fresh<=0?'壞了':S.fresh<25?'快不行了':S.fresh<=50?'可以全換':'新鮮';
+  $('cHay').classList.toggle('warn',S.hay<25||S.fresh<25);
+  $('bSwap').classList.toggle('off',S.fresh>50);
+
+  /* 菜 */
+  setOnce('plate',$('plate'),plateSVG(S.plateT>0));
+  const tm=$('mTummy');tm.style.width=clamp(S.tummy,0,100)+'%';tm.style.background=S.tummy>65?'#e86a5c':'#9fd08a';
+  $('bVeg').classList.toggle('want',!!S.req);
+
+  /* 便便數 */
+  const pc=$('pCount');pc.textContent='便便 '+S.poops.length+' / '+cap;pc.classList.toggle('warn',S.poops.length>cap*.6);
+
+  /* 天竺鼠 */
+  S.pigs.forEach(p=>{
+    let mood='normal';
+    if(S.angryT>0||S.over)mood='angry';
+    else if(p.happyT>0||S.mood>70)mood='happy';
+    else if(p.sadT>0||S.mood<25)mood='sad';
+    if(p.mood!==mood){p.mood=mood;p.bd.innerHTML=pigSVG(p.coat,mood);}
+    p.bd.style.transform='scaleX('+p.dir+')';
+    p.el.style.transform='translate('+(p.x-35).toFixed(1)+'px,'+(p.y-51).toFixed(1)+'px)';
+    p.el.style.zIndex=10+Math.round(p.y);
+    p.el.classList.toggle('walk',!!p.walking);
+    const want=S.req&&S.req.id===p.id;
+    let b=p.el.querySelector('.bub');
+    if(want&&!b){b=document.createElement('div');b.className='bub';b.innerHTML=ART.carrot;p.el.appendChild(b);}
+    if(!want&&b)b.remove();
+    if(want&&b)b.classList.toggle('late',S.req.t<4);
+  });
+}
+
+/* ---------- 主迴圈 ---------- */
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(!S)return;
+  if(!S.over)update(dt);
+  S.angryT-=dt;
+  updatePigs(S.over?0:dt);
+  render();
+}
+
+function over(){
+  $('startCard').classList.add('hidden');$('endCard').classList.remove('hidden');$('ov').classList.remove('hidden');
+  const sc=Math.floor(S.score),prev=getBest(),isNew=prev===null||sc>prev;
+  if(isNew)setBest(sc);
+  $('final').textContent=sc+' 分';
+  $('rPigs').textContent=S.pigs.length;
+  $('rDays').textContent=(Math.floor(S.clock/1440)+1)+' 天';
+  $('rBest').textContent=isNew?sc:prev;
+  $('endPigs').innerHTML=S.pigs.map(p=>pigSVG(p.coat,'angry')).join('');
+  const nr=$('newRec');nr.classList.add('hidden');
+  if(isNew&&(prev!==null||sc>0)){void nr.offsetWidth;nr.classList.remove('hidden');}
+}
+
+/* ---------- 工作 ---------- */
+const live=()=>S&&!S.over;
+function tap(id,fn){$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(live())fn();});}
+tap('bWater',()=>{
+  if(S.water>70)return toast('水還很多喔');
+  S.water=100;S.score+=3;floatPts(PW-40,90,'+3');
+});
+tap('bHay',()=>{
+  if(S.hay>80)return toast('牧草還很滿');
+  S.hay=Math.min(100,S.hay+35);S.score+=3;floatPts(70,40,'+3');
+});
+tap('bSwap',()=>{
+  if(S.fresh>50)return toast('牧草還很新鮮，不用全換');
+  S.hay=100;S.fresh=100;S.score+=8;floatPts(70,40,'+8');toast('換上新鮮牧草！');
+});
+tap('bVeg',()=>{
+  S.tummy+=35;S.plateT=3.5;
+  if(S.tummy>100){
+    S.tummy=55;strike('菜給太多，大家拉肚子了！');
+    for(let i=0;i<5;i++){const [x,y]=randFloor();addPoop(x,y);}
+    return;
+  }
+  if(S.req){
+    const p=pigById(S.req.id);S.req=null;S.nextReq=rnd(9,15);
+    if(p)p.happyT=2.5;S.mood=Math.min(100,S.mood+8);S.score+=10;floatPts(190,60,'+10');
+    toast((p?p.name:'')+' 吃到菜了，好開心');
+  }else toast('現在沒有人想吃菜喔，小心給太多');
+});
+
+/* ---------- 禁止縮放（雙擊、雙指、Ctrl+滾輪、Ctrl+加減） ---------- */
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouchEnd<=350)e.preventDefault();lastTouchEnd=n;},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale!==undefined&&e.scale!==1))e.preventDefault();},{passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0'].includes(e.key))e.preventDefault();});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- 版面縮放 ---------- */
+const DESIGN_W=390,MIN_H=700;
+function fit(){
+  const vw=window.innerWidth,vh=window.innerHeight;
+  const s=Math.min(vw/DESIGN_W,vh/MIN_H);
+  const app=$('app');
+  app.style.setProperty('--s',s);
+  app.style.setProperty('--h',(vh/s)+'px');
+  measure();
+  if(S){S.pigs.forEach(p=>{p.y=clamp(p.y,FLOOR_TOP,PH-12);p.ty=clamp(p.ty,FLOOR_TOP,PH-12);p.x=Math.min(p.x,PW-30);p.tx=Math.min(p.tx,PW-30);});}
+}
+fit();
+window.addEventListener('resize',fit);
+window.addEventListener('orientationchange',()=>setTimeout(fit,200));
+
+/* ---------- 靜態圖像與按鈕 ---------- */
+$('bottle').innerHTML=bottleSVG();
+$('iWater').innerHTML=ART.bottleIcon;
+$('iVeg').innerHTML=ART.crate;
+$('hayBox').innerHTML=haySVG(100,100);
+$('plate').innerHTML=plateSVG(false);
+$('logo').innerHTML=pigSVG(7,'happy').replace('<svg ','<svg width="56" height="40" ');
+$('hLife').innerHTML=('<span style="color:#f47a8a">'+ART.heart+'</span>').repeat(3);
+$('hPigs').innerHTML=ART.pigHead+'1';
+$('go').onclick=start;
+$('again').onclick=()=>{$('endCard').classList.add('hidden');$('startCard').classList.remove('hidden');showBest();};
+showBest();
+requestAnimationFrame(t=>{last=t;loop(t);});
+})();
+</script>
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
